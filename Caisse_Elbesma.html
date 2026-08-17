@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Caisse Elbesma</title>
+<style>
+  :root{
+    --ink:#20293a;
+    --ink-soft:#3d4a63;
+    --paper:#f1ead9;
+    --paper-soft:#e8e0cc;
+    --card:#fffdf8;
+    --burgundy:#7c2d2d;
+    --burgundy-dark:#5e2020;
+    --gold:#b8874f;
+    --sage:#5f7a5e;
+    --danger:#a33d3d;
+    --line:#d8cdb2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  header{
+    background:var(--ink);
+    color:var(--paper);
+    padding:16px 18px 14px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    box-shadow:0 2px 8px rgba(0,0,0,.15);
+  }
+  header .brand{font-family:Georgia,'Times New Roman',serif; font-size:20px; letter-spacing:.3px;}
+  header .brand span{color:var(--gold);}
+  header .sub{font-size:11px; opacity:.6; letter-spacing:.04em;}
+
+  nav.tabs{
+    display:flex;
+    background:var(--card);
+    border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:20;
+  }
+  nav.tabs button{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding:12px 6px 10px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--ink-soft);
+    border-bottom:3px solid transparent;
+    cursor:pointer;
+  }
+  nav.tabs button.active{
+    color:var(--burgundy);
+    border-bottom-color:var(--burgundy);
+  }
+
+  main{flex:1; padding:14px; padding-bottom:90px; max-width:640px; margin:0 auto; width:100%;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px;
+    margin-bottom:14px;
+  }
+  h2.section-title{
+    font-family:Georgia,'Times New Roman',serif;
+    font-size:16px;
+    margin:0 0 10px;
+    color:var(--burgundy-dark);
+  }
+
+  /* Scanner */
+  #scanBtn, .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--burgundy);
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    padding:13px 16px;
+    font-size:14.5px;
+    font-weight:600;
+    cursor:pointer;
+    width:100%;
+  }
+  #scanBtn:active, .btn:active{background:var(--burgundy-dark);}
+  .btn.secondary{background:var(--ink); }
+  .btn.secondary:active{background:#111a29;}
+  .btn.ghost{background:transparent; color:var(--burgundy); border:1.5px solid var(--burgundy);}
+  .btn.small{padding:8px 12px; font-size:12.5px; width:auto;}
+  .btn.danger{background:var(--danger);}
+  .btn:disabled{opacity:.5;}
+
+  #scannerWrap{
+    position:relative;
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:#000;
+    display:none;
+    margin-bottom:10px;
+    aspect-ratio: 3/4;
+  }
+  #scannerWrap.active{display:block;}
+  #video{width:100%; height:100%; object-fit:cover;}
+  .reticle{
+    position:absolute; inset:18% 12%;
+    border:3px solid var(--gold);
+    border-radius:12px;
+    box-shadow:0 0 0 999px rgba(0,0,0,.35);
+  }
+  .scanHint{
+    position:absolute; bottom:10px; left:0; right:0;
+    text-align:center; color:#fff; font-size:12px; opacity:.85;
+  }
+  #closeScan{
+    position:absolute; top:10px; right:10px;
+    background:rgba(0,0,0,.55); color:#fff; border:none;
+    width:32px; height:32px; border-radius:50%; font-size:16px; cursor:pointer;
+  }
+
+  .manualRow{display:flex; gap:8px; margin-top:8px;}
+  input, select{
+    width:100%;
+    padding:11px 12px;
+    border-radius:9px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-size:14.5px;
+    color:var(--ink);
+  }
+  label{font-size:12px; font-weight:600; color:var(--ink-soft); display:block; margin:8px 0 4px;}
+
+  /* Cart */
+  .cartItem{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .cartItem:last-child{border-bottom:none;}
+  .cartItem .info{flex:1; min-width:0;}
+  .cartItem .titre{font-weight:600; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .cartItem .prix{font-size:12px; color:var(--ink-soft);}
+  .qtyCtrl{display:flex; align-items:center; gap:6px;}
+  .qtyCtrl button{
+    width:28px; height:28px; border-radius:7px; border:1px solid var(--line);
+    background:var(--paper-soft); font-size:16px; cursor:pointer; color:var(--ink);
+  }
+  .qtyCtrl span{min-width:20px; text-align:center; font-weight:600; font-size:14px;}
+  .rmBtn{background:none; border:none; color:var(--danger); font-size:18px; cursor:pointer; padding:4px 6px;}
+  .emptyMsg{color:var(--ink-soft); font-size:13.5px; text-align:center; padding:18px 6px;}
+
+  .totalBar{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding-top:10px; margin-top:6px; border-top:2px solid var(--ink);
+  }
+  .totalBar .lbl{font-size:13px; color:var(--ink-soft);}
+  .totalBar .amt{font-family:Georgia,serif; font-size:24px; font-weight:700; color:var(--burgundy-dark);}
+
+  /* Product table */
+  .prodRow{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 0; border-bottom:1px solid var(--line);
+  }
+  .prodRow:last-child{border-bottom:none;}
+  .prodRow .info{flex:1; min-width:0;}
+  .prodRow .titre{font-weight:600; font-size:14px;}
+  .prodRow .meta{font-size:11.5px; color:var(--ink-soft);}
+  .stockBadge{font-size:11px; padding:2px 7px; border-radius:20px; background:var(--paper-soft); color:var(--ink-soft);}
+  .stockBadge.low{background:#f3dede; color:var(--danger);}
+
+  .searchBox{margin-bottom:10px;}
+
+  .saleCard{padding:12px 14px;}
+  .saleCard .top{display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;}
+  .saleCard .top b{color:var(--burgundy-dark); font-size:15px;}
+  .saleCard .items{font-size:12px; color:var(--ink-soft);}
+
+  .statGrid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .statBox{background:var(--paper-soft); border-radius:10px; padding:12px; text-align:center;}
+  .statBox .num{font-family:Georgia,serif; font-size:22px; font-weight:700; color:var(--burgundy-dark);}
+  .statBox .lbl{font-size:11px; color:var(--ink-soft); margin-top:2px;}
+
+  .toast{
+    position:fixed; bottom:96px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:#fff; padding:10px 18px; border-radius:30px;
+    font-size:13.5px; box-shadow:0 4px 14px rgba(0,0,0,.25); z-index:60;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+
+  .fabBar{
+    position:fixed; bottom:0; left:0; right:0;
+    background:var(--card); border-top:1px solid var(--line);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    display:flex; gap:10px; z-index:30;
+    max-width:640px; margin:0 auto;
+  }
+  .hidden{display:none !important;}
+
+  .modalOverlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.45);
+    display:none; align-items:flex-end; z-index:80;
+  }
+  .modalOverlay.active{display:flex;}
+  .modalSheet{
+    background:var(--card); width:100%; border-radius:16px 16px 0 0;
+    padding:18px; max-height:85vh; overflow-y:auto;
+  }
+  .modalSheet h3{margin:0 0 12px; font-family:Georgia,serif; color:var(--burgundy-dark);}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand">Caisse <span>Elbesma</span></div>
+    <div class="sub">Librairie · Point de vente hors-ligne</div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-view="caisse">Caisse</button>
+  <button class="tab-btn" data-view="produits">Produits</button>
+  <button class="tab-btn" data-view="historique">Historique</button>
+  <button class="tab-btn" data-view="stats">Stats</button>
+</nav>
+
+<main>
+
+  <!-- CAISSE -->
+  <section class="view active" id="view-caisse">
+    <div class="card">
+      <h2 class="section-title">Scanner un produit</h2>
+      <div id="scannerWrap">
+        <video id="video" playsinline muted></video>
+        <div class="reticle"></div>
+        <div class="scanHint">Visez le code-barres ou QR du produit</div>
+        <button id="closeScan">✕</button>
+      </div>
+      <button id="scanBtn" class="btn">📷 Scanner avec la caméra</button>
+      <div class="manualRow">
+        <input id="manualCode" placeholder="Ou saisir le code manuellement">
+        <button class="btn small" id="manualAddBtn" style="width:auto;">Ajouter</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Panier</h2>
+      <div id="cartList"><div class="emptyMsg">Le panier est vide. Scannez un produit pour commencer.</div></div>
+      <div class="totalBar">
+        <span class="lbl">Total</span>
+        <span class="amt" id="cartTotal">0.00 DA</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUITS -->
+  <section class="view" id="view-produits">
+    <div class="card">
+      <h2 class="section-title">Ajouter / Modifier un produit</h2>
+      <input type="hidden" id="prodEditId">
+      <label>Nom du produit</label>
+      <input id="prodNom" placeholder="Ex : Le Petit Prince">
+      <label>Code-barres / QR</label>
+      <div class="manualRow">
+        <input id="prodCode" placeholder="Code du produit">
+        <button class="btn small secondary" id="prodScanBtn" style="width:auto;">📷</button>
+      </div>
+      <label>Prix (DA)</label>
+      <input id="prodPrix" type="number" step="0.01" placeholder="0.00">
+      <label>Stock</label>
+      <input id="prodStock" type="number" step="1" placeholder="0">
+      <label>Catégorie (optionnel)</label>
+      <input id="prodCat" placeholder="Ex : Roman, Scolaire, Papeterie...">
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn" id="prodSaveBtn">Enregistrer</button>
+        <button class="btn ghost hidden" id="prodCancelBtn" style="width:auto;">Annuler</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Catalogue</h2>
+      <input class="searchBox" id="prodSearch" placeholder="Rechercher un produit...">
+      <div id="prodList"><div class="emptyMsg">Aucun produit enregistré.</div></div>
+    </div>
+  </section>
+
+  <!-- HISTORIQUE -->
+  <section class="view" id="view-historique">
+    <div class="card">
+      <h2 class="section-title">Ventes récentes</h2>
+      <div id="salesList"><div class="emptyMsg">Aucune vente enregistrée.</div></div>
+    </div>
+    <button class="btn ghost" id="exportCsvBtn">Exporter en CSV</button>
+  </section>
+
+  <!-- STATS -->
+  <section class="view" id="view-stats">
+    <div class="card">
+      <h2 class="section-title">Aujourd'hui</h2>
+      <div class="statGrid">
+        <div class="statBox"><div class="num" id="statTodayCount">0</div><div class="lbl">Ventes</div></div>
+        <div class="statBox"><div class="num" id="statTodayTotal">0</div><div class="lbl">DA encaissés</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Global</h2>
+      <div class="statGrid">
+        <div class="statBox"><div class="num" id="statProdCount">0</div><div class="lbl">Produits</div></div>
+        <div class="statBox"><div class="num" id="statStockLow">0</div><div class="lbl">Stock faible</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Meilleures ventes</h2>
+      <div id="topProducts"><div class="emptyMsg">Pas encore de données.</div></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="fabBar">
+  <button class="btn danger" id="clearCartBtn" style="width:auto; flex:0 0 auto;">Vider</button>
+  <button class="btn" id="checkoutBtn">Encaisser</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Confirm sale modal -->
+<div class="modalOverlay" id="checkoutModal">
+  <div class="modalSheet">
+    <h3>Confirmer la vente</h3>
+    <div id="checkoutSummary"></div>
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button class="btn ghost" id="cancelCheckout" style="width:auto;">Annuler</button>
+      <button class="btn" id="confirmCheckout">Valider la vente</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- IndexedDB ---------- */
+  const DB_NAME = "CaisseElbesmaDB";
+  const DB_VERSION = 1;
+  let db;
+
+  function openDB(){
+    return new Promise((resolve, reject)=>{
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e)=>{
+        const d = e.target.result;
+        if(!d.objectStoreNames.contains("produits")){
+          const store = d.createObjectStore("produits", {keyPath:"id", autoIncrement:true});
+          store.createIndex("code", "code", {unique:false});
+        }
+        if(!d.objectStoreNames.contains("ventes")){
+          d.createObjectStore("ventes", {keyPath:"id", autoIncrement:true});
+        }
+      };
+      req.onsuccess = (e)=>{ db = e.target.result; resolve(db); };
+      req.onerror = (e)=> reject(e);
+    });
+  }
+
+  function tx(store, mode){ return db.transaction(store, mode).objectStore(store); }
+
+  function getAll(store){
+    return new Promise((resolve)=>{
+      const req = tx(store, "readonly").getAll();
+      req.onsuccess = ()=> resolve(req.result || []);
+      req.onerror = ()=> resolve([]);
+    });
+  }
+  function put(store, obj){
+    return new Promise((resolve)=>{
+      const req = tx(store, "readwrite").put(obj);
+      req.onsuccess = ()=> resolve(req.result);
+    });
+  }
+  function del(store, id){
+    return new Promise((resolve)=>{
+      const req = tx(store, "readwrite").delete(id);
+      req.onsuccess = ()=> resolve();
+    });
+  }
+
+  /* ---------- State ---------- */
+  let produits = [];
+  let ventes = [];
+  let cart = []; // {produitId, code, titre, prix, qty}
+  let scanTargetInput = null; // if set, scanning fills this input instead of adding to cart
+  let mediaStream = null;
+  let scanLoopActive = false;
+  let barcodeDetector = null;
+
+  /* ---------- Utils ---------- */
+  function toast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(()=> t.classList.remove("show"), 2200);
+  }
+  function fmt(n){ return (Math.round(n*100)/100).toFixed(2) + " DA"; }
+  function todayStr(){ return new Date().toISOString().slice(0,10); }
+
+  /* ---------- Tabs ---------- */
+  document.querySelectorAll(".tab-btn").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("view-"+btn.dataset.view).classList.add("active");
+      if(btn.dataset.view === "produits") renderProducts();
+      if(btn.dataset.view === "historique") renderSales();
+      if(btn.dataset.view === "stats") renderStats();
+      stopScanner();
+    });
+  });
+
+  /* ---------- Scanner (BarcodeDetector API) ---------- */
+  async function initDetector(){
+    if("BarcodeDetector" in window){
+      try{
+        const formats = await BarcodeDetector.getSupportedFormats();
+        const wanted = ["qr_code","ean_13","ean_8","code_128","code_39","upc_a","upc_e","itf"].filter(f=>formats.includes(f));
+        barcodeDetector = new BarcodeDetector({formats: wanted.length ? wanted : formats});
+        return true;
+      }catch(e){ return false; }
+    }
+    return false;
+  }
+
+  async function startScanner(targetInput){
+    scanTargetInput = targetInput || null;
+    const wrap = document.getElementById("scannerWrap");
+    const video = document.getElementById("video");
+
+    if(!("BarcodeDetector" in window) && !barcodeDetector){
+      const ok = await initDetector();
+      if(!ok){
+        toast("Scan caméra non supporté sur ce navigateur. Utilisez Chrome sur Android, ou saisissez le code manuellement.");
+        return;
+      }
+    }
+    if(!barcodeDetector){
+      const ok = await initDetector();
+      if(!ok){ toast("Scan caméra non supporté sur ce navigateur."); return; }
+    }
+
+    try{
+      mediaStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}, audio:false});
+    }catch(e){
+      toast("Impossible d'accéder à la caméra. Vérifiez les autorisations et que la page est en HTTPS.");
+      return;
+    }
+
+    video.srcObject = mediaStream;
+    await video.play();
+    wrap.classList.add("active");
+    scanLoopActive = true;
+    scanLoop(video);
+  }
+
+  function stopScanner(){
+    scanLoopActive = false;
+    document.getElementById("scannerWrap").classList.remove("active");
+    if(mediaStream){
+      mediaStream.getTracks().forEach(t=>t.stop());
+      mediaStream = null;
+    }
+  }
+
+  async function scanLoop(video){
+    if(!scanLoopActive) return;
+    try{
+      const codes = await barcodeDetector.detect(video);
+      if(codes && codes.length){
+        const value = codes[0].rawValue;
+        if(value){
+          handleScanResult(value);
+          stopScanner();
+          return;
+        }
+      }
+    }catch(e){ /* ignore frame errors */ }
+    requestAnimationFrame(()=>scanLoop(video));
+  }
+
+  function handleScanResult(code){
+    if(navigator.vibrate) navigator.vibrate(80);
+    if(scanTargetInput){
+      scanTargetInput.value = code;
+      toast("Code scanné : " + code);
+      scanTargetInput = null;
+      return;
+    }
+    addToCartByCode(code);
+  }
+
+  document.getElementById("scanBtn").addEventListener("click", ()=> startScanner(null));
+  document.getElementById("closeScan").addEventListener("click", stopScanner);
+  document.getElementById("prodScanBtn").addEventListener("click", ()=> startScanner(document.getElementById("prodCode")));
+
+  document.getElementById("manualAddBtn").addEventListener("click", ()=>{
+    const val = document.getElementById("manualCode").value.trim();
+    if(!val){ toast("Entrez un code."); return; }
+    addToCartByCode(val);
+    document.getElementById("manualCode").value = "";
+  });
+  document.getElementById("manualCode").addEventListener("keydown", (e)=>{
+    if(e.key === "Enter") document.getElementById("manualAddBtn").click();
+  });
+
+  /* ---------- Cart ---------- */
+  function addToCartByCode(code){
+    const prod = produits.find(p => p.code === code);
+    if(!prod){
+      toast("Aucun produit avec ce code. Ajoutez-le dans Produits.");
+      return;
+    }
+    if(prod.stock <= 0){
+      toast(prod.nom + " — stock épuisé.");
+      return;
+    }
+    const existing = cart.find(c => c.produitId === prod.id);
+    const qtyInCart = existing ? existing.qty : 0;
+    if(qtyInCart + 1 > prod.stock){
+      toast("Stock insuffisant pour " + prod.nom);
+      return;
+    }
+    if(existing){ existing.qty++; }
+    else{ cart.push({produitId:prod.id, code:prod.code, titre:prod.nom, prix:prod.prix, qty:1}); }
+    renderCart();
+    toast(prod.nom + " ajouté");
+  }
+
+  function renderCart(){
+    const list = document.getElementById("cartList");
+    if(!cart.length){
+      list.innerHTML = '<div class="emptyMsg">Le panier est vide. Scannez un produit pour commencer.</div>';
+    }else{
+      list.innerHTML = cart.map((c,i)=>`
+        <div class="cartItem">
+          <div class="info">
+            <div class="titre">${escapeHtml(c.titre)}</div>
+            <div class="prix">${fmt(c.prix)} / unité</div>
+          </div>
+          <div class="qtyCtrl">
+            <button data-i="${i}" class="decBtn">−</button>
+            <span>${c.qty}</span>
+            <button data-i="${i}" class="incBtn">+</button>
+          </div>
+          <button data-i="${i}" class="rmBtn">✕</button>
+        </div>
+      `).join("");
+      list.querySelectorAll(".incBtn").forEach(b=>b.addEventListener("click", ()=>changeQty(+b.dataset.i, 1)));
+      list.querySelectorAll(".decBtn").forEach(b=>b.addEventListener("click", ()=>changeQty(+b.dataset.i, -1)));
+      list.querySelectorAll(".rmBtn").forEach(b=>b.addEventListener("click", ()=>{ cart.splice(+b.dataset.i,1); renderCart(); }));
+    }
+    const total = cart.reduce((s,c)=> s + c.prix*c.qty, 0);
+    document.getElementById("cartTotal").textContent = fmt(total);
+  }
+
+  function changeQty(i, delta){
+    const item = cart[i];
+    const prod = produits.find(p=>p.id===item.produitId);
+    const newQty = item.qty + delta;
+    if(newQty <= 0){ cart.splice(i,1); renderCart(); return; }
+    if(prod && newQty > prod.stock){ toast("Stock maximum atteint."); return; }
+    item.qty = newQty;
+    renderCart();
+  }
+
+  document.getElementById("clearCartBtn").addEventListener("click", ()=>{
+    if(!cart.length) return;
+    cart = [];
+    renderCart();
+  });
+
+  /* ---------- Checkout ---------- */
+  document.getElementById("checkoutBtn").addEventListener("click", ()=>{
+    if(!cart.length){ toast("Le panier est vide."); return; }
+    const total = cart.reduce((s,c)=> s + c.prix*c.qty, 0);
+    document.getElementById("checkoutSummary").innerHTML = cart.map(c=>`
+      <div style="display:flex; justify-content:space-between; font-size:13.5px; padding:4px 0;">
+        <span>${escapeHtml(c.titre)} × ${c.qty}</span><span>${fmt(c.prix*c.qty)}</span>
+      </div>`).join("") + `
+      <div style="display:flex; justify-content:space-between; font-weight:700; margin-top:8px; padding-top:8px; border-top:1px solid var(--line);">
+        <span>Total</span><span>${fmt(total)}</span>
+      </div>`;
+    document.getElementById("checkoutModal").classList.add("active");
+  });
+  document.getElementById("cancelCheckout").addEventListener("click", ()=>{
+    document.getElementById("checkoutModal").classList.remove("active");
+  });
+  document.getElementById("confirmCheckout").addEventListener("click", async ()=>{
+    const total = cart.reduce((s,c)=> s + c.prix*c.qty, 0);
+    const vente = {
+      date: new Date().toISOString(),
+      total: total,
+      items: cart.map(c=>({produitId:c.produitId, titre:c.titre, prix:c.prix, qty:c.qty}))
+    };
+    await put("ventes", vente);
+    for(const c of cart){
+      const prod = produits.find(p=>p.id===c.produitId);
+      if(prod){
+        prod.stock = Math.max(0, prod.stock - c.qty);
+        await put("produits", prod);
+      }
+    }
+    await loadAll();
+    cart = [];
+    renderCart();
+    document.getElementById("checkoutModal").classList.remove("active");
+    toast("Vente enregistrée — " + fmt(total));
+  });
+
+  /* ---------- Products ---------- */
+  document.getElementById("prodSaveBtn").addEventListener("click", async ()=>{
+    const id = document.getElementById("prodEditId").value;
+    const nom = document.getElementById("prodNom").value.trim();
+    const code = document.getElementById("prodCode").value.trim();
+    const prix = parseFloat(document.getElementById("prodPrix").value);
+    const stock = parseInt(document.getElementById("prodStock").value, 10);
+    const cat = document.getElementById("prodCat").value.trim();
+
+    if(!nom){ toast("Le nom est obligatoire."); return; }
+    if(!code){ toast("Le code produit est obligatoire."); return; }
+    if(isNaN(prix) || prix < 0){ toast("Prix invalide."); return; }
+    if(isNaN(stock) || stock < 0){ toast("Stock invalide."); return; }
+
+    const dup = produits.find(p => p.code === code && String(p.id) !== String(id));
+    if(dup){ toast("Ce code est déjà utilisé par " + dup.nom); return; }
+
+    const obj = {nom, code, prix, stock, categorie:cat};
+    if(id){ obj.id = parseInt(id,10); }
+    await put("produits", obj);
+    await loadAll();
+    resetProdForm();
+    renderProducts();
+    toast("Produit enregistré.");
+  });
+
+  document.getElementById("prodCancelBtn").addEventListener("click", resetProdForm);
+
+  function resetProdForm(){
+    document.getElementById("prodEditId").value = "";
+    document.getElementById("prodNom").value = "";
+    document.getElementById("prodCode").value = "";
+    document.getElementById("prodPrix").value = "";
+    document.getElementById("prodStock").value = "";
+    document.getElementById("prodCat").value = "";
+    document.getElementById("prodCancelBtn").classList.add("hidden");
+  }
+
+  function editProduct(id){
+    const p = produits.find(x=>x.id===id);
+    if(!p) return;
+    document.getElementById("prodEditId").value = p.id;
+    document.getElementById("prodNom").value = p.nom;
+    document.getElementById("prodCode").value = p.code;
+    document.getElementById("prodPrix").value = p.prix;
+    document.getElementById("prodStock").value = p.stock;
+    document.getElementById("prodCat").value = p.categorie || "";
+    document.getElementById("prodCancelBtn").classList.remove("hidden");
+    document.getElementById("view-produits").scrollIntoView({behavior:"smooth"});
+  }
+
+  async function deleteProduct(id){
+    if(!confirm("Supprimer ce produit ?")) return;
+    await del("produits", id);
+    await loadAll();
+    renderProducts();
+    toast("Produit supprimé.");
+  }
+
+  function renderProducts(){
+    const q = document.getElementById("prodSearch").value.trim().toLowerCase();
+    const list = document.getElementById("prodList");
+    let items = produits.slice().sort((a,b)=> a.nom.localeCompare(b.nom));
+    if(q){
+      items = items.filter(p => p.nom.toLowerCase().includes(q) || p.code.toLowerCase().includes(q));
+    }
+    if(!items.length){
+      list.innerHTML = '<div class="emptyMsg">Aucun produit trouvé.</div>';
+      return;
+    }
+    list.innerHTML = items.map(p=>`
+      <div class="prodRow">
+        <div class="info">
+          <div class="titre">${escapeHtml(p.nom)}</div>
+          <div class="meta">${escapeHtml(p.code)} ${p.categorie ? "· " + escapeHtml(p.categorie) : ""} · ${fmt(p.prix)}</div>
+        </div>
+        <span class="stockBadge ${p.stock<=3?'low':''}">${p.stock} en stock</span>
+        <button class="btn small ghost" style="width:auto;" data-edit="${p.id}">✎</button>
+        <button class="rmBtn" data-del="${p.id}">✕</button>
+      </div>
+    `).join("");
+    list.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click", ()=>editProduct(parseInt(b.dataset.edit,10))));
+    list.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click", ()=>deleteProduct(parseInt(b.dataset.del,10))));
+  }
+  document.getElementById("prodSearch").addEventListener("input", renderProducts);
+
+  /* ---------- Sales history ---------- */
+  function renderSales(){
+    const list = document.getElementById("salesList");
+    const sorted = ventes.slice().sort((a,b)=> new Date(b.date) - new Date(a.date));
+    if(!sorted.length){
+      list.innerHTML = '<div class="emptyMsg">Aucune vente enregistrée.</div>';
+      return;
+    }
+    list.innerHTML = sorted.slice(0,100).map(v=>{
+      const d = new Date(v.date);
+      const dateStr = d.toLocaleDateString("fr-FR") + " " + d.toLocaleTimeString("fr-FR",{hour:'2-digit',minute:'2-digit'});
+      const itemsStr = v.items.map(i=> `${i.titre} ×${i.qty}`).join(", ");
+      return `<div class="card saleCard">
+        <div class="top"><span>${dateStr}</span><b>${fmt(v.total)}</b></div>
+        <div class="items">${escapeHtml(itemsStr)}</div>
+      </div>`;
+    }).join("");
+  }
+
+  document.getElementById("exportCsvBtn").addEventListener("click", ()=>{
+    if(!ventes.length){ toast("Aucune vente à exporter."); return; }
+    let csv = "Date;Produit;Quantite;PrixUnitaire;SousTotal;TotalVente\n";
+    ventes.slice().sort((a,b)=> new Date(a.date)-new Date(b.date)).forEach(v=>{
+      const d = new Date(v.date).toLocaleString("fr-FR");
+      v.items.forEach(i=>{
+        csv += `${d};${i.titre.replace(/;/g,",")};${i.qty};${i.prix};${(i.prix*i.qty).toFixed(2)};${v.total.toFixed(2)}\n`;
+      });
+    });
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ventes_elbesma_" + todayStr() + ".csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  /* ---------- Stats ---------- */
+  function renderStats(){
+    const today = todayStr();
+    const todaySales = ventes.filter(v => v.date.slice(0,10) === today);
+    document.getElementById("statTodayCount").textContent = todaySales.length;
+    document.getElementById("statTodayTotal").textContent = todaySales.reduce((s,v)=>s+v.total,0).toFixed(0);
+    document.getElementById("statProdCount").textContent = produits.length;
+    document.getElementById("statStockLow").textContent = produits.filter(p=>p.stock<=3).length;
+
+    const counts = {};
+    ventes.forEach(v => v.items.forEach(i=>{
+      counts[i.titre] = (counts[i.titre]||0) + i.qty;
+    }));
+    const top = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const topEl = document.getElementById("topProducts");
+    if(!top.length){
+      topEl.innerHTML = '<div class="emptyMsg">Pas encore de données.</div>';
+    }else{
+      topEl.innerHTML = top.map(([titre,qty])=>`
+        <div class="prodRow"><div class="info"><div class="titre">${escapeHtml(titre)}</div></div>
+        <span class="stockBadge">${qty} vendus</span></div>`).join("");
+    }
+  }
+
+  /* ---------- Helpers ---------- */
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  async function loadAll(){
+    produits = await getAll("produits");
+    ventes = await getAll("ventes");
+  }
+
+  /* ---------- Init ---------- */
+  (async function init(){
+    await openDB();
+    await loadAll();
+    renderCart();
+    renderProducts();
+    initDetector();
+  })();
+
+})();
+</script>
+</body>
+</html>
